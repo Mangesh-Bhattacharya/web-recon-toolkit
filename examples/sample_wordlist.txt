@@ -1,0 +1,14 @@
+admin
+api
+backup
+config
+dashboard
+dev
+docs
+login
+test
+uploads
+.git
+.env
+robots.txt
+sitemap.xml
