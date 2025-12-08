@@ -1,9 +1,10 @@
 # Web Recon & Reporting Toolkit
 
-A Python-based automated web reconnaissance toolkit that orchestrates popular security scanning tools (Nmap, ffuf, Nuclei) and generates clean CSV/JSON reports with severity tagging.
+A Python-based automated web reconnaissance toolkit that orchestrates popular security scanning tools (Nmap, ffuf, Nuclei) and generates clean CSV/JSON reports with severity tagging. Now featuring an **interactive Streamlit dashboard** for real-time scanning and visualization!
 
 ## Features
 
+### Core Functionality
 - **Multi-Tool Orchestration**: Integrates Nmap, ffuf, and Nuclei
 - **HTTP Availability Checks**: Simple HTTP/HTTPS connectivity testing
 - **Automated Parsing**: Extracts and normalizes output from all tools
@@ -11,6 +12,14 @@ A Python-based automated web reconnaissance toolkit that orchestrates popular se
 - **Dual Report Format**: Generates both CSV and JSON reports
 - **Flexible Scanning**: Skip specific tools or run HTTP-only checks
 - **Comprehensive Logging**: Detailed scan progress and results
+
+### 🎨 Interactive Dashboard
+- **Real-time Scanning**: Monitor scans as they execute
+- **Visual Analytics**: Interactive charts and graphs (Plotly)
+- **Severity Filtering**: Filter findings by severity, tool, or search term
+- **Scan History**: Load and compare previous scan results
+- **Export Options**: Download reports in JSON or CSV format
+- **Responsive Design**: Clean, modern UI with custom styling
 
 ## Prerequisites
 
@@ -42,18 +51,47 @@ pip install -r requirements.txt
 git clone https://github.com/Mangesh-Bhattacharya/web-recon-toolkit.git
 cd web-recon-toolkit
 pip install -r requirements.txt
-chmod +x recon_toolkit.py
+chmod +x recon_toolkit.py run_dashboard.sh
 ```
 
 ## Usage
 
-### Basic Scan
+### 🎨 Interactive Dashboard (Recommended)
+
+Launch the Streamlit dashboard for a visual, interactive experience:
+
+```bash
+# Linux/macOS
+./run_dashboard.sh
+
+# Windows
+run_dashboard.bat
+
+# Or manually
+streamlit run dashboard.py
+```
+
+The dashboard will open at `http://localhost:8501`
+
+**Dashboard Features:**
+- Configure scans through an intuitive sidebar
+- Real-time scan progress monitoring
+- Interactive charts and visualizations
+- Filter and search findings
+- Export reports with one click
+- Load and compare historical scans
+
+### 📟 Command-Line Interface
+
+For automated workflows and scripting:
+
+#### Basic Scan
 
 ```bash
 python3 recon_toolkit.py example.com
 ```
 
-### Advanced Options
+#### Advanced Options
 
 ```bash
 # Full scan with custom ports and wordlist
@@ -127,6 +165,27 @@ The toolkit generates timestamped reports in the specified output directory:
 - `ffuf_YYYYMMDD_HHMMSS.json` - ffuf JSON output
 - `nuclei_YYYYMMDD_HHMMSS.json` - Nuclei JSON output
 
+## Dashboard Screenshots
+
+### Main Overview
+- Severity distribution pie chart
+- Tool usage bar chart
+- Real-time metrics (total findings, critical/high count)
+
+### Findings View
+- Expandable finding cards with full details
+- Multi-level filtering (severity, tool, search)
+- Color-coded severity badges
+
+### Analytics
+- Top finding types
+- Statistical summaries
+- Interactive data exploration
+
+### Export
+- One-click JSON/CSV downloads
+- Data preview tables
+
 ## Severity Levels
 
 The toolkit automatically assigns severity levels:
@@ -137,7 +196,19 @@ The toolkit automatically assigns severity levels:
 - **LOW**: High-numbered ports, redirects
 - **INFO**: Informational findings
 
-## Example Workflow
+## Example Workflows
+
+### Dashboard Workflow
+
+1. Launch dashboard: `./run_dashboard.sh`
+2. Enter target in sidebar
+3. Configure scan options
+4. Click "Start Scan"
+5. View real-time results
+6. Filter and analyze findings
+7. Export reports
+
+### CLI Workflow
 
 ```bash
 # 1. Quick HTTP check
@@ -185,12 +256,44 @@ Some Nmap scans require root:
 sudo python3 recon_toolkit.py target.com
 ```
 
+### Dashboard Won't Start
+
+```bash
+# Ensure dependencies are installed
+pip install -r requirements.txt
+
+# Check Streamlit installation
+streamlit --version
+
+# Try manual launch
+streamlit run dashboard.py --server.port 8501
+```
+
 ### Timeout Issues
 
 Increase timeout values in the script or reduce scan scope:
 
 ```bash
 python3 recon_toolkit.py target.com -p 1-100
+```
+
+## Project Structure
+
+```
+web-recon-toolkit/
+├── recon_toolkit.py      # Core scanning engine
+├── dashboard.py          # Streamlit dashboard
+├── requirements.txt      # Python dependencies
+├── run_dashboard.sh      # Linux/macOS launcher
+├── run_dashboard.bat     # Windows launcher
+├── .streamlit/
+│   └── config.toml       # Dashboard configuration
+├── examples/
+│   └── sample_wordlist.txt
+├── reports/              # Generated reports (auto-created)
+├── README.md
+├── LICENSE
+└── .gitignore
 ```
 
 ## Contributing
@@ -218,3 +321,5 @@ Mangesh Bhattacharya
 - [Nmap](https://nmap.org/) - Network scanner
 - [ffuf](https://github.com/ffuf/ffuf) - Web fuzzer
 - [Nuclei](https://github.com/projectdiscovery/nuclei) - Vulnerability scanner
+- [Streamlit](https://streamlit.io/) - Dashboard framework
+- [Plotly](https://plotly.com/) - Interactive visualizations
