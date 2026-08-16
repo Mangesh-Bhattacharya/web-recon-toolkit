@@ -4,16 +4,15 @@ Web Recon & Reporting Toolkit - Streamlit Dashboard
 Interactive web interface for security scanning and reporting
 """
 
-import streamlit as st
-import pandas as pd
 import json
-import os
-import subprocess
-import threading
 from datetime import datetime
 from pathlib import Path
+
+import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import streamlit as st
+
 from recon_toolkit import ReconToolkit
 
 # Page configuration
@@ -95,7 +94,7 @@ def load_scan_history():
     reports_dir = Path("reports")
     if not reports_dir.exists():
         return []
-    
+
     history = []
     for json_file in reports_dir.glob("report_*.json"):
         try:
@@ -109,33 +108,33 @@ def load_scan_history():
                 })
         except:
             pass
-    
+
     return sorted(history, key=lambda x: x['scan_time'], reverse=True)
 
 def run_scan(target, ports, wordlist, templates, skip_nmap, skip_ffuf, skip_nuclei, http_only):
     """Run the reconnaissance scan"""
     st.session_state.scan_running = True
-    
+
     try:
         toolkit = ReconToolkit(target, "reports")
-        
+
         if http_only:
             toolkit.results['findings'].extend(toolkit.run_http_check())
         else:
             toolkit.results['findings'].extend(toolkit.run_http_check())
-            
+
             if not skip_nmap:
                 toolkit.results['findings'].extend(toolkit.run_nmap(ports))
-            
+
             if not skip_ffuf and wordlist:
                 toolkit.results['findings'].extend(toolkit.run_ffuf(wordlist))
-            
+
             if not skip_nuclei:
                 toolkit.results['findings'].extend(toolkit.run_nuclei(templates))
-        
+
         toolkit.generate_reports()
         st.session_state.scan_results = toolkit.results
-        
+
     except Exception as e:
         st.error(f"Scan failed: {str(e)}")
     finally:
@@ -152,7 +151,7 @@ def create_severity_chart(findings):
     for finding in findings:
         severity = finding.get('severity', 'UNKNOWN')
         severity_counts[severity] = severity_counts.get(severity, 0) + 1
-    
+
     colors = {
         'CRITICAL': '#dc3545',
         'HIGH': '#fd7e14',
@@ -161,20 +160,20 @@ def create_severity_chart(findings):
         'INFO': '#17a2b8',
         'UNKNOWN': '#6c757d'
     }
-    
+
     fig = go.Figure(data=[go.Pie(
         labels=list(severity_counts.keys()),
         values=list(severity_counts.values()),
         marker=dict(colors=[colors.get(s, '#6c757d') for s in severity_counts.keys()]),
         hole=0.4
     )])
-    
+
     fig.update_layout(
         title="Findings by Severity",
         showlegend=True,
         height=400
     )
-    
+
     return fig
 
 def create_tool_chart(findings):
@@ -183,20 +182,20 @@ def create_tool_chart(findings):
     for finding in findings:
         tool = finding.get('tool', 'unknown')
         tool_counts[tool] = tool_counts.get(tool, 0) + 1
-    
+
     fig = go.Figure(data=[go.Bar(
         x=list(tool_counts.keys()),
         y=list(tool_counts.values()),
         marker_color='#667eea'
     )])
-    
+
     fig.update_layout(
         title="Findings by Tool",
         xaxis_title="Tool",
         yaxis_title="Count",
         height=400
     )
-    
+
     return fig
 
 def create_timeline_chart(findings):
@@ -209,16 +208,16 @@ def create_timeline_chart(findings):
             'Severity': finding.get('severity', 'UNKNOWN'),
             'Type': finding.get('type', 'unknown')
         })
-    
+
     df = pd.DataFrame(data)
-    
+
     if not df.empty:
         severity_order = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO', 'UNKNOWN']
         df['Severity'] = pd.Categorical(df['Severity'], categories=severity_order, ordered=True)
-        
+
         fig = px.histogram(
-            df, 
-            x='Tool', 
+            df,
+            x='Tool',
             color='Severity',
             color_discrete_map={
                 'CRITICAL': '#dc3545',
@@ -230,10 +229,10 @@ def create_timeline_chart(findings):
             },
             title="Findings Distribution by Tool and Severity"
         )
-        
+
         fig.update_layout(height=400)
         return fig
-    
+
     return None
 
 # Main Dashboard
@@ -242,30 +241,30 @@ st.markdown('<div class="main-header">🔍 Web Recon & Reporting Toolkit</div>',
 # Sidebar - Scan Configuration
 with st.sidebar:
     st.header("⚙️ Scan Configuration")
-    
+
     target = st.text_input("🎯 Target", placeholder="example.com or 192.168.1.1")
-    
+
     st.subheader("Scan Options")
-    
+
     http_only = st.checkbox("HTTP Check Only", value=False)
-    
+
     if not http_only:
         skip_nmap = st.checkbox("Skip Nmap", value=False)
         skip_ffuf = st.checkbox("Skip ffuf", value=False)
         skip_nuclei = st.checkbox("Skip Nuclei", value=False)
-        
+
         st.subheader("Advanced Settings")
-        
+
         if not skip_nmap:
             ports = st.text_input("Port Range", value="1-1000")
         else:
             ports = "1-1000"
-        
+
         if not skip_ffuf:
             wordlist = st.text_input("Wordlist Path", placeholder="/path/to/wordlist.txt")
         else:
             wordlist = None
-        
+
         if not skip_nuclei:
             templates = st.text_input("Nuclei Templates", placeholder="/path/to/templates (optional)")
         else:
@@ -277,32 +276,32 @@ with st.sidebar:
         ports = "1-1000"
         wordlist = None
         templates = None
-    
+
     st.divider()
-    
+
     if st.button("🚀 Start Scan", type="primary", disabled=st.session_state.scan_running or not target):
         if target:
             with st.spinner("Scanning in progress..."):
                 run_scan(target, ports, wordlist, templates, skip_nmap, skip_ffuf, skip_nuclei, http_only)
             st.success("Scan completed!")
             st.rerun()
-    
+
     if st.session_state.scan_running:
         st.warning("⏳ Scan in progress...")
-    
+
     st.divider()
-    
+
     # Scan History
     st.subheader("📜 Scan History")
     history = load_scan_history()
-    
+
     if history:
         selected_report = st.selectbox(
             "Load Previous Scan",
             options=[h['file'] for h in history],
             format_func=lambda x: f"{x.split('_')[1]} - {[h for h in history if h['file'] == x][0]['target']}"
         )
-        
+
         if st.button("📂 Load Report"):
             try:
                 with open(f"reports/{selected_report}", 'r') as f:
@@ -318,16 +317,16 @@ with st.sidebar:
 if st.session_state.scan_results:
     results = st.session_state.scan_results
     findings = results.get('findings', [])
-    
+
     # Header Metrics
     col1, col2, col3, col4 = st.columns(4)
-    
+
     with col1:
         st.metric("🎯 Target", results.get('target', 'N/A'))
-    
+
     with col2:
         st.metric("📊 Total Findings", len(findings))
-    
+
     with col3:
         severity_counts = {}
         for f in findings:
@@ -335,42 +334,42 @@ if st.session_state.scan_results:
             severity_counts[sev] = severity_counts.get(sev, 0) + 1
         critical_high = severity_counts.get('CRITICAL', 0) + severity_counts.get('HIGH', 0)
         st.metric("⚠️ Critical/High", critical_high)
-    
+
     with col4:
         scan_time = results.get('scan_time', 'N/A')
         if scan_time != 'N/A':
             scan_time = datetime.fromisoformat(scan_time).strftime("%Y-%m-%d %H:%M")
         st.metric("🕐 Scan Time", scan_time)
-    
+
     st.divider()
-    
+
     # Tabs for different views
     tab1, tab2, tab3, tab4 = st.tabs(["📊 Overview", "🔍 Findings", "📈 Analytics", "💾 Export"])
-    
+
     with tab1:
         st.header("Scan Overview")
-        
+
         if findings:
             col1, col2 = st.columns(2)
-            
+
             with col1:
                 st.plotly_chart(create_severity_chart(findings), use_container_width=True)
-            
+
             with col2:
                 st.plotly_chart(create_tool_chart(findings), use_container_width=True)
-            
+
             # Timeline chart
             timeline = create_timeline_chart(findings)
             if timeline:
                 st.plotly_chart(timeline, use_container_width=True)
-            
+
             # Severity breakdown
             st.subheader("Severity Breakdown")
             severity_counts = {}
             for finding in findings:
                 severity = finding.get('severity', 'UNKNOWN')
                 severity_counts[severity] = severity_counts.get(severity, 0) + 1
-            
+
             cols = st.columns(len(severity_counts))
             for idx, (severity, count) in enumerate(sorted(severity_counts.items())):
                 with cols[idx]:
@@ -382,31 +381,31 @@ if st.session_state.scan_results:
                     """, unsafe_allow_html=True)
         else:
             st.info("No findings to display")
-    
+
     with tab2:
         st.header("Detailed Findings")
-        
+
         if findings:
             # Filters
             col1, col2, col3 = st.columns(3)
-            
+
             with col1:
                 severity_filter = st.multiselect(
                     "Filter by Severity",
                     options=['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO', 'UNKNOWN'],
                     default=['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO', 'UNKNOWN']
                 )
-            
+
             with col2:
                 tool_filter = st.multiselect(
                     "Filter by Tool",
                     options=list(set([f.get('tool', 'unknown') for f in findings])),
                     default=list(set([f.get('tool', 'unknown') for f in findings]))
                 )
-            
+
             with col3:
                 search_term = st.text_input("🔍 Search", placeholder="Search in findings...")
-            
+
             # Filter findings
             filtered_findings = [
                 f for f in findings
@@ -414,9 +413,9 @@ if st.session_state.scan_results:
                 and f.get('tool', 'unknown') in tool_filter
                 and (not search_term or search_term.lower() in str(f).lower())
             ]
-            
+
             st.info(f"Showing {len(filtered_findings)} of {len(findings)} findings")
-            
+
             # Display findings
             for idx, finding in enumerate(filtered_findings):
                 with st.expander(
@@ -424,33 +423,33 @@ if st.session_state.scan_results:
                     expanded=False
                 ):
                     col1, col2 = st.columns([1, 3])
-                    
+
                     with col1:
                         st.markdown(f"**Severity:** {display_severity_badge(finding.get('severity', 'UNKNOWN'))}", unsafe_allow_html=True)
                         st.markdown(f"**Tool:** `{finding.get('tool', 'unknown')}`")
                         st.markdown(f"**Type:** `{finding.get('type', 'unknown')}`")
-                    
+
                     with col2:
                         st.markdown(f"**Description:** {finding.get('description', 'No description')}")
-                        
+
                         # Display additional fields
                         excluded_keys = ['tool', 'type', 'severity', 'description']
                         additional_data = {k: v for k, v in finding.items() if k not in excluded_keys}
-                        
+
                         if additional_data:
                             st.json(additional_data)
         else:
             st.info("No findings to display")
-    
+
     with tab3:
         st.header("Analytics & Statistics")
-        
+
         if findings:
             # Create DataFrame
             df = pd.DataFrame(findings)
-            
+
             col1, col2 = st.columns(2)
-            
+
             with col1:
                 st.subheader("Top Finding Types")
                 type_counts = df['type'].value_counts().head(10)
@@ -464,7 +463,7 @@ if st.session_state.scan_results:
                 )
                 fig.update_layout(showlegend=False, height=400)
                 st.plotly_chart(fig, use_container_width=True)
-            
+
             with col2:
                 st.subheader("Severity Distribution")
                 severity_counts = df['severity'].value_counts()
@@ -483,10 +482,10 @@ if st.session_state.scan_results:
                 )
                 fig.update_layout(height=400)
                 st.plotly_chart(fig, use_container_width=True)
-            
+
             # Statistics table
             st.subheader("Summary Statistics")
-            
+
             stats_data = {
                 'Metric': ['Total Findings', 'Unique Tools', 'Unique Types', 'Critical Findings', 'High Findings', 'Medium Findings'],
                 'Value': [
@@ -498,17 +497,17 @@ if st.session_state.scan_results:
                     len(df[df['severity'] == 'MEDIUM'])
                 ]
             }
-            
+
             st.dataframe(pd.DataFrame(stats_data), use_container_width=True, hide_index=True)
-            
+
         else:
             st.info("No data available for analytics")
-    
+
     with tab4:
         st.header("Export Reports")
-        
+
         col1, col2 = st.columns(2)
-        
+
         with col1:
             st.subheader("📄 JSON Export")
             json_str = json.dumps(results, indent=2)
@@ -518,7 +517,7 @@ if st.session_state.scan_results:
                 file_name=f"recon_report_{results.get('target', 'unknown')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
                 mime="application/json"
             )
-        
+
         with col2:
             st.subheader("📊 CSV Export")
             if findings:
@@ -530,9 +529,9 @@ if st.session_state.scan_results:
                     file_name=f"recon_report_{results.get('target', 'unknown')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
                     mime="text/csv"
                 )
-        
+
         st.divider()
-        
+
         # Preview data
         st.subheader("📋 Data Preview")
         if findings:
@@ -581,16 +580,16 @@ else:
     
     **Ready to start?** Configure your scan in the sidebar! 👈
     """)
-    
+
     # Display example metrics
     col1, col2, col3 = st.columns(3)
-    
+
     with col1:
         st.info("🎯 **Target Selection**\nEnter domain or IP")
-    
+
     with col2:
         st.info("⚙️ **Configure Tools**\nSelect scan options")
-    
+
     with col3:
         st.info("🚀 **Start Scanning**\nClick to begin")
 
