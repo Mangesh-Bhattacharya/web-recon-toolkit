@@ -9,7 +9,7 @@ import csv
 import json
 import os
 import subprocess
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET
 from datetime import datetime
 from typing import Dict, List
 
@@ -254,7 +254,9 @@ class ReconToolkit:
             for scheme in ['http', 'https']:
                 url = f"{scheme}://{self.target}"
                 try:
-                    response = requests.get(url, timeout=10, verify=False)
+                    # nosec B501 -- recon target is arbitrary/often self-signed;
+                    # TLS trust is not meaningful for this availability probe.
+                    response = requests.get(url, timeout=10, verify=False)  # nosec B501
 
                     finding = {
                         "tool": "http_check",
